@@ -3,7 +3,11 @@ import Plain from '../../layouts/Plain.astro';
 import { apps, playStoreUrl, publisher } from '../../data/apps';
 ---
 
-<Plain title="Apps" description={`Mobile apps by ${publisher.name}.`} path="/apps">
+<Plain
+  title="Apps"
+  description={`Small, focused Android apps and games built and published by ${publisher.name}, each with its own privacy policy.`}
+  path="/apps"
+>
   <p class="p-eyebrow mono">Apps</p>
   <h1 class="p-title">Small, focused apps</h1>
   <p class="p-lead">Android apps and games I build and publish on Google Play.</p>

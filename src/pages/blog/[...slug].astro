@@ -13,7 +13,14 @@ const { post } = Astro.props as { post: Post };
 const { Content } = await render(post.entry);
 ---
 
-<Strato path={`/blog/${post.slug}`} title={post.title} description={post.description} parked="NOTES">
+<Strato
+  path={`/blog/${post.slug}`}
+  title={post.title}
+  description={post.description}
+  parked="NOTES"
+  ogType="article"
+  published={post.date.toISOString()}
+>
   <article class="leg phase-cruise case" aria-labelledby="post-title">
     <div class="leg__col">
       <a class="case__back mono" href="/blog"><Fragment set:html={arrowLeft} /> Blog</a>

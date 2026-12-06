@@ -1,5 +1,6 @@
 ---
 import '../styles/strato-base.css';
+import Analytics from '@vercel/analytics/astro';
 import '../styles/strato-sections.css';
 import '../styles/strato-live.css';
 import { ClientRouter } from 'astro:transitions';
@@ -14,9 +15,14 @@ interface Props {
   path?: string;
   /** on a case study: the waypoint ident the plane parks at */
   parked?: string;
+  ogType?: 'website' | 'article';
+  /** ISO date, for article:published_time and the Article schema */
+  published?: string;
+  /** extra schema.org entities for this page */
+  schema?: Record<string, unknown>[];
 }
 
-const { title, description = site.tagline, path = Astro.url.pathname, parked } = Astro.props;
+const { title, description = site.tagline, path = Astro.url.pathname, parked, ogType, published, schema } = Astro.props;
 /** marks the nav link for the page you're on — strato-sections.css already styles [aria-current] */
 const here = (href: string) => (path === href || path.startsWith(`${href}/`) ? 'page' : undefined);
 const pageTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site.role}`;
@@ -37,7 +43,14 @@ const modelLive = true;
     <script is:inline data-astro-rerun>
       document.documentElement.classList.add('js');
     </script>
-    <Meta title={pageTitle} description={description} canonical={canonical} />
+    <Meta
+      title={pageTitle}
+      description={description}
+      canonical={canonical}
+      ogType={ogType}
+      published={published}
+      schema={schema}
+    />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/archivo-latin-wdth-normal.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/jetbrains-mono-latin-wght-normal.woff2" crossorigin />
     <ClientRouter />
@@ -102,5 +115,7 @@ const modelLive = true;
     <script>
       import '../scripts/flight.ts';
     </script>
+
+    <Analytics />
   </body>
 </html>

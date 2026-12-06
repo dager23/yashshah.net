@@ -5,7 +5,8 @@ import sitemap from '@astrojs/sitemap';
 export default defineConfig({
   site: 'https://yashshah.net',
   trailingSlash: 'never',
-  redirects: { '/writing': '/blog' },
+  // /writing -> /blog is a real 301 in vercel.json; an Astro redirect here would also
+  // emit a meta-refresh HTML page, which is a weaker signal and would rank alongside it
   integrations: [sitemap()],
   build: {
     format: 'directory',

@@ -16,7 +16,14 @@ const { title, summary, role, stack, repo, demo, date } = entry.data;
 const ident = idents[entry.id] ?? entry.id.slice(0, 5).toUpperCase();
 ---
 
-<Strato path={`/projects/${entry.id}`} title={title} description={summary} parked={ident}>
+<Strato
+  path={`/projects/${entry.id}`}
+  title={title}
+  description={summary}
+  parked={ident}
+  ogType="article"
+  published={date.toISOString()}
+>
   <article class="leg phase-cruise case" aria-labelledby="case-title">
     <div class="leg__col">
       <a class="case__back mono" href={`/#wpt-${entry.id}`}><Fragment set:html={arrowLeft} /> Flight plan</a>

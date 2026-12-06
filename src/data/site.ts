@@ -63,3 +63,22 @@ export const profileLinks: ProfileLink[] = [
   links.email,
   links.github,
 ].filter((l) => l.enabled && l.href);
+
+/**
+ * Measurement and search-console verification.
+ *
+ * Both are empty until the real values exist, and nothing is injected while they are —
+ * the site never loads a tag it doesn't have, so local builds stay clean.
+ *   - ga4: the Measurement ID from analytics.google.com, shaped "G-XXXXXXXXXX"
+ *   - googleSiteVerification: the token from Search Console's "HTML tag" method
+ *     (the content attribute only, not the whole tag)
+ *   - bingVerification: the token from Bing Webmaster Tools, same idea
+ *
+ * Vercel Analytics needs nothing here: it is wired as a component in the layouts and
+ * served first-party from /_vercel/insights, so it has no ID and sets no cookies.
+ */
+export const measurement = {
+  ga4: '',
+  googleSiteVerification: '',
+  bingVerification: '',
+} as const;

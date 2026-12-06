@@ -1,5 +1,13 @@
 ---
-import { site, links } from '../data/site';
+/**
+ * Everything that goes in <head> for discovery: title, description, canonical, social
+ * cards, structured data, search-console verification and analytics.
+ *
+ * Structured data is emitted as one @graph rather than several blocks, so the entities
+ * can reference each other and a crawler reads them as one description of the page.
+ * Breadcrumbs are derived from the URL, so a new nested page gets them for free.
+ */
+import { site, links, measurement } from '../data/site';
 import { publications } from '../data/publications';
 
 interface Props {
@@ -7,11 +15,17 @@ interface Props {
   description: string;
   canonical: string;
   ogType?: 'website' | 'article';
+  /** ISO date; emitted as article:published_time and on the page's Article schema */
+  published?: string;
+  /** page-specific schema.org entities (Article, SoftwareApplication, FAQPage, …) */
+  schema?: Record<string, unknown>[];
 }
 
-const { title, description, canonical, ogType = 'website' } = Astro.props;
+const { title, description, canonical, ogType = 'website', published, schema = [] } = Astro.props;
 const origin = (Astro.site ?? new URL('https://yashshah.net')).origin;
 const ogImage = `${origin}/og.png`;
+const path = new URL(canonical).pathname;
+const isHome = path === '/' || path === '';
 
 const sameAs = [
   links.linkedin.enabled ? links.linkedin.href : null,
@@ -20,8 +34,8 @@ const sameAs = [
 ].filter((v): v is string => Boolean(v));
 
 const personLd = {
-  '@context': 'https://schema.org',
   '@type': 'Person',
+  '@id': `${origin}/#person`,
   name: site.name,
   url: `${origin}/`,
   jobTitle: 'SDE 2',
@@ -37,6 +51,58 @@ const personLd = {
   },
   sameAs,
 };
+
+/** the site itself, declared once on the home page */
+const websiteLd = isHome
+  ? {
+      '@type': 'WebSite',
+      '@id': `${origin}/#website`,
+      name: site.name,
+      url: `${origin}/`,
+      inLanguage: 'en',
+      publisher: { '@id': `${origin}/#person` },
+    }
+  : null;
+
+/**
+ * Breadcrumbs straight from the path. The last crumb uses the page's real title, since a
+ * prettified slug ("Docauth") is worse than the name the page already carries.
+ */
+const segments = path.split('/').filter(Boolean);
+const pretty = (s: string) => s.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+const breadcrumbLd = segments.length
+  ? {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+        ...segments.map((seg, i) => ({
+          '@type': 'ListItem',
+          position: i + 2,
+          name: i === segments.length - 1 ? title.split(' — ')[0] : pretty(seg),
+          item: `${origin}/${segments.slice(0, i + 1).join('/')}`,
+        })),
+      ],
+    }
+  : null;
+
+/** a case study or post describes itself; the page only has to say it is an article */
+const articleLd =
+  ogType === 'article'
+    ? {
+        '@type': 'Article',
+        headline: title.split(' — ')[0],
+        description,
+        mainEntityOfPage: canonical,
+        image: ogImage,
+        inLanguage: 'en',
+        author: { '@id': `${origin}/#person` },
+        publisher: { '@id': `${origin}/#person` },
+        ...(published ? { datePublished: published } : {}),
+      }
+    : null;
+
+const graph = [personLd, websiteLd, breadcrumbLd, articleLd, ...schema].filter(Boolean);
+const jsonLd = { '@context': 'https://schema.org', '@graph': graph };
 ---
 
 <title>{title}</title>
@@ -52,15 +118,57 @@ const personLd = {
 
 <meta property="og:type" content={ogType} />
 <meta property="og:site_name" content={site.name} />
+<meta property="og:locale" content="en_GB" />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
 <meta property="og:image" content={ogImage} />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={`${site.name} — ${site.role}`} />
+{ogType === 'article' && published && <meta property="article:published_time" content={published} />}
+{ogType === 'article' && <meta property="article:author" content={site.name} />}
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={ogImage} />
 
-<script type="application/ld+json" is:inline set:html={JSON.stringify(personLd)}></script>
+{
+  measurement.googleSiteVerification && (
+    <meta name="google-site-verification" content={measurement.googleSiteVerification} />
+  )
+}
+{measurement.bingVerification && <meta name="msvalidate.01" content={measurement.bingVerification} />}
+
+<script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
+
+{
+  measurement.ga4 && (
+    <script is:inline define:vars={{ id: measurement.ga4 }}>
+      {/* Guarded: the ClientRouter re-runs head scripts on every swap, and a second
+          gtag bootstrap would double-count. `config` sends the first page_view, and
+          `astro:after-swap` (which only fires on a router navigation, never on load)
+          sends the rest — so /apps, which has no router, still counts correctly. */}
+      if (!window.__ga4) {
+        window.__ga4 = true;
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () {
+          window.dataLayer.push(arguments);
+        };
+        window.gtag('js', new Date());
+        window.gtag('config', id);
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+        document.head.appendChild(s);
+        document.addEventListener('astro:after-swap', function () {
+          window.gtag('event', 'page_view', {
+            page_path: location.pathname + location.search,
+            page_location: location.href,
+            page_title: document.title,
+          });
+        });
+      }
+    </script>
+  )
+}
