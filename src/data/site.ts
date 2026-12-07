@@ -78,7 +78,7 @@ export const profileLinks: ProfileLink[] = [
  * served first-party from /_vercel/insights, so it has no ID and sets no cookies.
  */
 export const measurement = {
-  ga4: '',
-  googleSiteVerification: '',
+  ga4: 'G-BSDPJ8V8MQ',
+  googleSiteVerification: '9CSCVOYMGxhej-QrYybxA37gHZZaoKg0Bp4X8Zq8sxA',
   bingVerification: '',
 } as const;
