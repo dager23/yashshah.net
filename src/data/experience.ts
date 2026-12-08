@@ -52,7 +52,7 @@ export const experience: Role[] = [
     company: 'Defect Scanner',
     title: 'Machine Learning Intern',
     location: 'Seoul, South Korea',
-    start: 'May 2023',
+    start: 'July 2023',
     end: 'July 2024',
     bullets: [
       'Stood up a live video-streaming server on Microsoft Azure for global ' +

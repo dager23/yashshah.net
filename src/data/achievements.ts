@@ -8,21 +8,14 @@ export interface Achievement {
 
 export const achievements: Achievement[] = [
   {
-    year: '2026',
-    title: 'Best Intern Award, NetApp',
-    detail: 'Intern Showcase, engineering track',
-  },
-  {
     year: '2024–26',
     title: 'Winner, Innerve Hackathon',
     detail: 'NetApp · three consecutive years',
   },
   {
-    year: '2024',
-    title: 'Winner, Strykathon',
-    detail:
-      'Stryker · segmented surgical tools in video by stacking consecutive ' +
-      'frames into the RGB channels to capture motion',
+    year: '2025',
+    title: 'Best Intern Award, NetApp',
+    detail: 'Intern Showcase, engineering track · May 2025',
   },
   {
     year: '2025',
@@ -33,6 +26,13 @@ export const achievements: Achievement[] = [
     year: '2025',
     title: 'Best Outgoing Student',
     detail: 'Vellore Institute of Technology',
+  },
+  {
+    year: '2024',
+    title: 'Winner, Strykathon',
+    detail:
+      'Stryker · segmented surgical tools in video by stacking consecutive ' +
+      'frames into the RGB channels to capture motion',
   },
   {
     year: '2023',
