@@ -9,8 +9,20 @@ export interface Achievement {
 export const achievements: Achievement[] = [
   {
     year: '2026',
-    title: 'Winner, NetApp Intern Showcase',
-    detail: 'Engineering track',
+    title: 'Best Intern Award, NetApp',
+    detail: 'Intern Showcase, engineering track',
+  },
+  {
+    year: '2024–26',
+    title: 'Winner, Innerve Hackathon',
+    detail: 'NetApp · three consecutive years',
+  },
+  {
+    year: '2024',
+    title: 'Winner, Strykathon',
+    detail:
+      'Stryker · segmented surgical tools in video by stacking consecutive ' +
+      'frames into the RGB channels to capture motion',
   },
   {
     year: '2025',
@@ -36,7 +48,7 @@ export const achievements: Achievement[] = [
   },
   {
     year: '2020–23',
-    title: 'Rank 1, four consecutive academic years',
+    title: 'Rank 1, three consecutive academic years',
     detail: 'Vellore Institute of Technology',
   },
 ];

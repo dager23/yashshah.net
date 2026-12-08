@@ -25,10 +25,17 @@ export const publications: Publication[] = [
     href: 'https://doi.org/10.3390/diagnostics12102316',
   },
   {
+    kind: 'paper',
+    title: 'AgroAI: Smart Crop Protection for Indian Farmers',
+    venue: 'Proc. ICAMDMS 2024, EAI',
+    year: '2024',
+    authors: 'Sandosh S, Shree Nikhila J, Nikitha A R, Shah Y, Patel A',
+  },
+  {
     kind: 'patent',
     title: 'Method and System for Workflow Analysis',
     venue: 'US patent application',
     year: '2025',
-    ref: 'App. 19/280,291 · published July 2025',
+    ref: 'App. 19/280,291 · filed July 2025',
   },
 ];

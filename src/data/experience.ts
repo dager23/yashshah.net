@@ -1,6 +1,8 @@
 export interface Role {
   company: string;
   title: string;
+  /** the group inside the company, when it says something */
+  team?: string;
   location: string;
   /** "May 2023", "2022" — omit if genuinely unknown */
   start?: string;
@@ -12,13 +14,38 @@ export interface Role {
   bullets: string[];
 }
 
-/** Reverse-chronological. NetApp facts are limited on purpose — see plan.md. */
+/** Reverse-chronological. Every line here comes from the résumé at /resume.pdf. */
 export const experience: Role[] = [
   {
     company: 'NetApp',
     title: 'SDE 2',
+    team: 'Continuous Product Engineering',
     location: 'Bengaluru, India',
+    start: 'June 2025',
     current: true,
+    bullets: [
+      'Built an end-to-end pipeline that turns a Jira defect into a pull ' +
+        'request, deploys the change to a VM lab and posts the test results ' +
+        'back on the PR, cutting defect-fix time from roughly two weeks to one day.',
+      'Developed an AI agent that triages a new customer case against logs, ' +
+        'code and related past cases and defects before an engineer is ' +
+        'assigned, cutting first response from two days to instant.',
+      'Created a central MCP hub for internal triage and testing tools, agents ' +
+        'and scripts, plus an MCP server that feeds support-case notes straight ' +
+        'into escalations.',
+      'Resolve complex product defects and high-severity customer escalations ' +
+        'in ONTAP tools and the SnapCenter Plug-in for VMware vSphere.',
+      'Wrote the product guides and documentation, and built a tutorial site ' +
+        'to speed up onboarding.',
+    ],
+  },
+  {
+    company: 'NetApp',
+    title: 'Software Engineering Intern',
+    team: 'Continuous Product Engineering',
+    location: 'Bengaluru, India',
+    start: 'July 2024',
+    end: 'June 2025',
     bullets: [],
   },
   {
@@ -26,6 +53,7 @@ export const experience: Role[] = [
     title: 'Machine Learning Intern',
     location: 'Seoul, South Korea',
     start: 'May 2023',
+    end: 'July 2024',
     bullets: [
       'Stood up a live video-streaming server on Microsoft Azure for global ' +
         'access, cutting streaming latency to under one second.',

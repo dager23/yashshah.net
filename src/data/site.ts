@@ -14,13 +14,13 @@ export const site = {
   location: 'Bengaluru, India',
   /** one-line pitch — used in <meta description> and JSON-LD */
   tagline:
-    'Software engineer at NetApp building computer-vision and machine-learning ' +
-    'systems, from published research to the factory floor.',
+    'Software engineer at NetApp building virtualization tooling, automation ' +
+    'and AI agents, with published computer-vision research behind it.',
   /** hero prose, one <p> per entry */
   intro: [
     'SDE 2 at NetApp.',
-    'I build computer-vision and machine-learning systems — from published ' +
-      'research to the factory floor.',
+    'I build automation and AI agents for virtualization tooling — with ' +
+      'published computer-vision research behind it.',
   ],
   email: 'hello@yashshah.net',
 } as const;

@@ -3,29 +3,49 @@ export interface ToolkitGroup {
   items: string[];
 }
 
-/** From the résumé skills block. Rendered as plain mono lines — no bars, no ratings. */
+/**
+ * The résumé's skills block, group for group. Rendered as plain mono lines — no bars,
+ * no ratings. Nothing belongs here that is not on the résumé at /resume.pdf: the old
+ * list carried "Blockchain", which was on neither version of it.
+ */
 export const toolkit: ToolkitGroup[] = [
   {
     label: 'Languages',
-    items: ['Python', 'C++', 'Java', 'C', 'R', 'JavaScript'],
+    items: ['Go', 'Python', 'C++', 'Java', 'C', 'JavaScript', 'R'],
   },
   {
-    label: 'ML & CV',
+    label: 'Systems',
+    items: [
+      'Linux',
+      'Docker',
+      'VMware vSphere',
+      'NetApp ONTAP',
+      'REST APIs',
+      'CI/CD',
+      'Git',
+    ],
+  },
+  {
+    label: 'AI',
+    items: ['AI agents', 'MCP', 'LLMs', 'NLP'],
+  },
+  {
+    label: 'ML',
     items: [
       'Deep learning',
-      'Transfer learning',
       'Computer vision',
-      'NLP & text processing',
+      'Transfer learning',
       'AutoML',
+      'ML-Ops',
       'Predictive modelling',
     ],
   },
   {
     label: 'Data',
-    items: ['MySQL', 'MongoDB', 'Cassandra', 'Hadoop', 'Spark', 'Kafka', 'Flink'],
+    items: ['Spark', 'Kafka', 'Flink', 'Hadoop', 'MongoDB', 'MySQL', 'Cassandra'],
   },
   {
-    label: 'Platforms',
-    items: ['Microsoft Azure', 'ML-Ops / CI', 'Big data', 'Blockchain'],
+    label: 'Cloud & BI',
+    items: ['Microsoft Azure', 'AWS', 'Tableau', 'Power BI'],
   },
 ];

@@ -57,7 +57,8 @@ function arc(a: (typeof route)[number], b: (typeof route)[number], n = 48): stri
 const legs = route.slice(1).map((c, i) => arc(route[i], c));
 const cities = route.map((c) => ({ ...c, xy: project(c.lon, c.lat) }));
 
-const paper = publications.find((p) => p.kind === 'paper');
+// every paper, not just the first: `find` here silently hid the second one when it was added
+const papers = publications.filter((p) => p.kind === 'paper');
 const patent = publications.find((p) => p.kind === 'patent');
 const edu = education[0];
 
@@ -171,7 +172,7 @@ const otherLinks = profileLinks.filter((l) => l !== links.resume && l !== contac
                   <div>
                     <h3>
                       {r.title}, {r.company}
-                      <small>{r.location}</small>
+                      <small>{r.team ? `${r.team} · ${r.location}` : r.location}</small>
                     </h3>
                     {r.bullets.length > 0 && (
                       <ul>
@@ -228,14 +229,14 @@ const otherLinks = profileLinks.filter((l) => l !== links.resume && l !== contac
     </ul>
     <div class="slips leg__col">
       {
-        paper && (
+        papers.map((paper) => (
           <article class="slip brackets">
             <span class="mono" style="color: var(--instr)">Paper · {paper.year}</span>
             <b>{paper.title}</b>
             <p>{paper.authors} — {paper.venue}</p>
             {paper.href && <p class="mono"><a href={paper.href} rel="noopener">{paper.ref}</a></p>}
           </article>
-        )
+        ))
       }
       {
         patent && (
