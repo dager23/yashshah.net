@@ -191,7 +191,16 @@ const otherLinks = profileLinks.filter((l) => l !== links.resume && l !== contac
       <figure class="routemap" data-reveal-fig>
         <img src="/textures/route-region.webp" width="1600" height="700" alt="" loading="lazy" decoding="async" />
         <svg viewBox="0 0 1600 700" role="img" aria-label={`Route: ${route.map((c) => c.name).join(' to ')}`}>
-          {legs.map((d, i) => <path class="route-arc" d={d} data-to={route[i + 1].code} />)}
+          {
+            legs.map((d, i) => (
+              <path
+                class="route-arc"
+                d={d}
+                data-to={route[i + 1].code}
+                data-status={i === legs.length - 1 ? 'current' : 'flown'}
+              />
+            ))
+          }
           {
             cities.map((c) => (
               <g class="route-city" data-code={c.code} transform={`translate(${c.xy[0].toFixed(1)} ${c.xy[1].toFixed(1)})`}>
@@ -205,7 +214,17 @@ const otherLinks = profileLinks.filter((l) => l !== links.resume && l !== contac
             <path transform="scale(1.7)" d="M18 0 L13 -1.2 L5.5 -1.8 Q-3 -5 -12 -13 L-13.5 -12.5 L-13.2 -3 L-16.5 -1.5 L-18 0 L-16.5 1.5 L-13.2 3 L-13.5 12.5 L-12 13 Q-3 5 5.5 1.8 L13 1.2 Z" fill="var(--ink-light)" stroke="var(--instr)" stroke-width="1" />
           </g>
         </svg>
-        <figcaption class="mono">Great-circle route · places in the log, in order</figcaption>
+        <figcaption class="mono route-legend">
+          <span class="route-legend__key">
+            <svg width="26" height="8" aria-hidden="true"><path d="M1 4 H25" stroke="var(--instr)" stroke-width="3.4" /></svg>
+            Current
+          </span>
+          <span class="route-legend__key">
+            <svg width="26" height="8" aria-hidden="true"><path d="M1 4 H25" stroke="var(--instr)" stroke-width="1.6" opacity="0.5" /></svg>
+            Flown
+          </span>
+          <span>Great-circle route · places in the log, in order</span>
+        </figcaption>
       </figure>
     </div>
   </section>
