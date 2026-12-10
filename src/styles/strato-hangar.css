@@ -48,6 +48,50 @@
   }
 }
 
+/* The synoptic resolves left to right when its page comes up, the way a drawing is
+   laid in before it is read. One animated property on one element, once per page
+   change, confined to the drawing's own box — it never runs during a scroll. */
+.ecam__pg.is-on .syn-wrap svg {
+  animation: syn-resolve 680ms var(--ease-out) both;
+}
+@keyframes syn-resolve {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* the leading edge of the sweep, lit while it travels */
+.ecam__pg.is-on .syn-wrap {
+  position: relative;
+}
+.ecam__pg.is-on .syn-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* a full-width layer carrying one lit line down its middle; translating the layer by
+     half its own width walks that line from edge to edge, which a 2px box could not do */
+  background: linear-gradient(
+    90deg,
+    transparent 0 calc(50% - 1px),
+    rgb(127 211 255 / 0.75) calc(50% - 1px) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+  animation: syn-sweep 680ms var(--ease-out) both;
+}
+@keyframes syn-sweep {
+  from {
+    translate: -50% 0;
+    opacity: 1;
+  }
+  to {
+    translate: 50% 0;
+    opacity: 0;
+  }
+}
+
 /* ── page header ────────────────────────────────────────────────────────── */
 .ecam__hd {
   display: flex;
@@ -635,6 +679,13 @@
   }
   .ecam__pg {
     animation: none;
+  }
+  /* the drawing arrives whole rather than being withheld */
+  .ecam__pg.is-on .syn-wrap svg {
+    animation: none;
+  }
+  .ecam__pg.is-on .syn-wrap::after {
+    display: none;
   }
 }
 
