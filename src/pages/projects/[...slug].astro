@@ -24,6 +24,7 @@ const ident = idents[entry.id] ?? entry.id.slice(0, 5).toUpperCase();
   ogType="article"
   published={date.toISOString()}
 >
+  <p class="sheet-mark mono" aria-hidden="true">SHEET {ident} · {date.getFullYear()}</p>
   <article class="leg phase-cruise case" aria-labelledby="case-title">
     <div class="leg__col">
       <a class="case__back mono" href={`/#wpt-${entry.id}`}><Fragment set:html={arrowLeft} /> Flight plan</a>

@@ -189,6 +189,24 @@ main { position: relative; z-index: 1; }
 .entry h3 { font-size: var(--t-lead); font-weight: 600; font-stretch: 112%; line-height: 1.2; }
 .entry h3 small { display: block; margin-top: 0.3rem; color: var(--ink-2); font: 500 var(--t-mono) / 1.4 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .entry ul { margin-top: 0.75rem; padding-left: 1.1rem; display: grid; gap: 0.4rem; color: var(--ink-2); font-size: var(--t-small); }
+/* sheet mark: the ident and year run down the page edge, the way a drawing is
+   stamped. Hidden on narrow screens, where there is no margin to run it in. */
+.sheet-mark {
+  display: none;
+  position: fixed;
+  left: 1.15rem;
+  top: 50%;
+  transform: translateY(-50%) rotate(180deg);
+  writing-mode: vertical-rl;
+  margin: 0;
+  color: rgb(232 237 245 / 0.42);
+  letter-spacing: 0.26em;
+  pointer-events: none;
+  z-index: 30;
+}
+@media (min-width: 1180px) {
+  .sheet-mark { display: block; }
+}
 .routemap { position: relative; margin-top: 3rem; width: min(64rem, 100%); aspect-ratio: 1600 / 700; border: 1px solid var(--hair); overflow: hidden; }
 /* direct children only: the figcaption's legend swatches are svgs too, and this rule
    was stretching them across the whole map */
