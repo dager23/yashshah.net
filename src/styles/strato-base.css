@@ -168,6 +168,13 @@ a { color: inherit; }
   opacity: 1 !important;
 }
 /* dusk: purple zenith, orange only at the horizon so light ink keeps ≥ 4.5:1 over the text band */
+/* Altitude: the cruise sky was one constant gradient from ~12% of the page to ~86%,
+   so three quarters of the scroll had no sky movement at all. This deeper sky rides
+   in across that whole stretch, so the climb keeps going. */
+.sky__deep {
+  background: linear-gradient(180deg, #050a1c 0%, #0a1430 46%, #0c1b3c 100%);
+  background: linear-gradient(180deg in oklab, #050a1c 0%, #0a1430 46%, #0c1b3c 100%);
+}
 .sky__dusk {
   background: linear-gradient(180deg, var(--dusk-top) 0%, var(--dusk-top) 80%, var(--dusk-bot) 100%);
   background: linear-gradient(180deg in oklab, var(--dusk-top) 0%, var(--dusk-top) 80%, var(--dusk-bot) 100%);

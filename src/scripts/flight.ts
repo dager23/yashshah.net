@@ -129,8 +129,8 @@ let activeWpt: string | null = null;
 let parkedIdent: string | null = null;
 let els: {
   mach: HTMLElement | null; alt: HTMLElement | null; wpt: HTMLElement | null;
-  fill: HTMLElement | null; dawn: HTMLElement | null; dusk: HTMLElement | null;
-} = { mach: null, alt: null, wpt: null, fill: null, dawn: null, dusk: null };
+  fill: HTMLElement | null; dawn: HTMLElement | null; deep: HTMLElement | null; dusk: HTMLElement | null;
+} = { mach: null, alt: null, wpt: null, fill: null, dawn: null, deep: null, dusk: null };
 
 /**
  * The sky tint: the two sky layers' opacity, and --dawn/--dusk for the glass
@@ -147,7 +147,16 @@ let els: {
  */
 let lastDawn = '';
 let lastDusk = '';
-function skyTint(dawn: number, dusk: number): void {
+let lastDeep = '';
+function skyTint(dawn: number, dusk: number, deep: number): void {
+  /* Quantised to 1/100, so a full scroll writes about a hundred times instead of once
+     a frame, and the opacity goes straight on the layer rather than through a custom
+     property on :root, which would recascade the whole document. */
+  const climb = deep.toFixed(2);
+  if (climb !== lastDeep) {
+    lastDeep = climb;
+    if (els.deep) els.deep.style.opacity = climb;
+  }
   const d = dawn.toFixed(3);
   const k = dusk.toFixed(3);
   if (d !== lastDawn) {
@@ -170,7 +179,12 @@ function update(scrollP: number): void {
   const phase: Phase = st.parked ? 'cruise' : phaseOf(p);
   setState({ progress: p, u: st.parked ? 0.62 : toU(p), phase, waypoint: st.parked ? parkedIdent : activeWpt });
 
-  skyTint(st.parked ? 0 : 1 - smooth(keys.dawn0, keys.dawn1, p), st.parked ? 0 : smooth(keys.dusk0, keys.dusk1, p));
+  skyTint(
+    st.parked ? 0 : 1 - smooth(keys.dawn0, keys.dawn1, p),
+    st.parked ? 0 : smooth(keys.dusk0, keys.dusk1, p),
+    // climbs across the whole cruise stretch, which is where the sky used to sit still
+    st.parked ? 0.55 : 0.92 * smooth(keys.dawn1, keys.dusk0, p)
+  );
 
   odo(els.mach, mach(p).toFixed(2));
   const alt = Math.round(altitude(p) / 100) * 100;
@@ -449,7 +463,7 @@ function requestScene(): void {
 
 function initPage(): void {
   ctx?.revert();
-  lastDawn = lastDusk = ''; // the swap re-queries els and can drop the root's inline style
+  lastDawn = lastDusk = lastDeep = ''; // the swap re-queries els and can drop the root's inline style
   activeLeg = 'gate';
   activeWpt = null;
   // pages without a flight plan (no gate) always park in cruise — never on the dawn sky
@@ -460,6 +474,7 @@ function initPage(): void {
     wpt: document.querySelector('[data-r="wpt"]'),
     fill: document.querySelector('.readout__fill'),
     dawn: document.querySelector('.sky__dawn'),
+    deep: document.querySelector('.sky__deep'),
     dusk: document.querySelector('.sky__dusk'),
   };
   chrome = [...document.querySelectorAll<HTMLElement>('.hdr, .readout')];
