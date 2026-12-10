@@ -10,7 +10,7 @@ import {
   Float32BufferAttribute, Group, Line, LineBasicMaterial, LineDashedMaterial, Mesh, MeshStandardMaterial,
   PerspectiveCamera, PMREMGenerator, Points, Scene, ShaderMaterial, SphereGeometry, Sprite,
   SpriteMaterial, SRGBColorSpace, Texture, TextureLoader, Vector3, WebGLRenderer, ACESFilmicToneMapping,
-  Matrix4,
+  Matrix4, EdgesGeometry, LineSegments, Plane,
 } from 'three';
 import { DESKTOP, MOBILE, isNarrow } from './path';
 import { getState, subscribe } from './store';
@@ -332,6 +332,17 @@ export function startScene(canvas: HTMLCanvasElement): boolean {
   });
   // Sourced Concorde (see CREDITS.md). Loaded on demand so GLTFLoader costs nothing until the file exists.
   let model: Group | null = null;
+  /* The build-up: construction lines first, the painted surface resolving along the
+     fuselage behind them. Runs once, when the model first appears, then every part of
+     it is torn down — the edges are disposed, the clipping planes dropped and local
+     clipping switched back off, so the steady state costs exactly what it did before. */
+  let buildT = -1; // -1 idle, 0..1 running
+  const solidClip = new Plane(new Vector3(1, 0, 0), 0);
+  const wireClip = new Plane(new Vector3(-1, 0, 0), 0);
+  let edges: LineSegments[] = [];
+  let solidMats: MeshStandardMaterial[] = [];
+  const BUILD_LEN = 3.2; // the model is scaled to ~2.6 units nose to tail, plus margin
+  const buildDir = new Vector3();
   if (MODEL_URL) {
     const url = MODEL_URL;
     Promise.all([
@@ -368,6 +379,32 @@ export function startScene(canvas: HTMLCanvasElement): boolean {
         rig.add(holder);
         model = holder;
         marker.visible = false;
+
+        if (!reduced) {
+          // EdgesGeometry, not wireframe: a wireframe of a 32k-triangle model is three
+          // line segments per face, where the edge pass keeps only the real creases
+          const edgeMat = new LineBasicMaterial({
+            color: INSTR, transparent: true, opacity: 0.85, depthWrite: false, clippingPlanes: [wireClip],
+          });
+          m.traverse((o) => {
+            const mesh = o as Mesh;
+            if (!mesh.isMesh) return;
+            const mat = mesh.material as MeshStandardMaterial;
+            mat.clippingPlanes = [solidClip];
+            solidMats.push(mat);
+            const line = new LineSegments(new EdgesGeometry(mesh.geometry, 24), edgeMat);
+            mesh.add(line); // a child, so it inherits the mesh's own transform exactly
+            edges.push(line);
+          });
+          /* Start fully unresolved. Without this the planes keep their constructed values
+             for one render — a plane through the origin — and the painted surface flashes
+             on before the build has begun. */
+          solidClip.set(new Vector3(1, 0, 0), -1e6); // nothing painted yet
+          wireClip.set(new Vector3(-1, 0, 0), 1e6); // every construction line showing
+          renderer.localClippingEnabled = true;
+          buildT = 0;
+        }
+
         dirty = true;
         kick();
       })
@@ -420,6 +457,36 @@ export function startScene(canvas: HTMLCanvasElement): boolean {
     const span = mobile ? 2.1 : 2.8;
     marker.scale.set(span * Math.cos(bank * 0.9), span, 1);
     if (model) model.rotation.set(bank, 0, heading); // nose along the route, rolled into the turn
+
+    // the surface resolves from the nose back, the construction lines leading it
+    if (buildT >= 0 && model) {
+      buildT = Math.min(1, buildT + dt / 1.5);
+      buildDir.set(Math.cos(heading), Math.sin(heading), 0); // nose direction, in world
+      const front = (0.5 - buildT) * BUILD_LEN; // sweeps from ahead of the nose to behind the tail
+      const along = buildDir.dot(rig.position);
+      /* A plane shows what satisfies normal·p + constant >= 0. Writing d for the distance
+         along the nose axis from the aircraft's centre, the painted surface should show
+         where d >= front, which needs constant = -(front + along); the construction lines
+         take the complement. Getting this the other way round starts the model fully
+         painted and ends it invisible. */
+      solidClip.normal.copy(buildDir);
+      solidClip.constant = -(front + along);
+      wireClip.normal.copy(buildDir).negate();
+      wireClip.constant = front + along;
+      busy = true;
+      if (buildT >= 1) {
+        buildT = -1;
+        for (const l of edges) {
+          l.removeFromParent();
+          l.geometry.dispose();
+        }
+        (edges[0]?.material as LineBasicMaterial | undefined)?.dispose();
+        edges = [];
+        for (const mat of solidMats) mat.clippingPlanes = null;
+        solidMats = [];
+        renderer.localClippingEnabled = false;
+      }
+    }
 
     // flown leg behind the plane; only the next stretch of the plan ahead of it
     const idx = Math.round(u * 240);
