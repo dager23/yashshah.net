@@ -153,7 +153,11 @@ export function startScene(canvas: HTMLCanvasElement): boolean {
   /* ── Earth + atmosphere ── */
   const earth = new Group();
   const atmoColor = INSTR.clone(); // the limb's glow warms while the sun sits low on it
-  const earthMat = new MeshStandardMaterial({ roughness: 0.95, metalness: 0, envMapIntensity: 0.15, color: 0x8a96a8 });
+  const earthMat = new MeshStandardMaterial({
+    roughness: 0.95, metalness: 0, envMapIntensity: 0.15, color: 0x8a96a8,
+    // the limb is a long, dark falloff — exactly where 8-bit output bands
+    dithering: true,
+  });
   new TextureLoader().load(mobile ? '/textures/earth-3k.webp' : '/textures/earth-4k.webp', (t) => {
     t.colorSpace = SRGBColorSpace;
     // the limb is always seen at a grazing angle; without anisotropy it blurs to mush
@@ -224,7 +228,15 @@ export function startScene(canvas: HTMLCanvasElement): boolean {
       vertexShader: `varying vec3 vN; varying vec3 vV;
         void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
       fragmentShader: `uniform vec3 uColor; uniform float uStrength; varying vec3 vN; varying vec3 vV;
-        void main(){ float f = pow(1. - abs(dot(vN, vV)), 2.6); gl_FragColor = vec4(uColor * f * uStrength, f * uStrength); }`,
+        void main(){
+          float f = pow(1. - abs(dot(vN, vV)), 2.6);
+          vec3 c = uColor * f * uStrength;
+          // a raw ShaderMaterial gets no dithering_fragment chunk, so dither by hand:
+          // the fresnel ramp is the longest gradient on screen and bands without it
+          float d = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+          c += (d - 0.5) / 255.0;
+          gl_FragColor = vec4(c, f * uStrength);
+        }`,
       side: BackSide, transparent: true, blending: AdditiveBlending, depthWrite: false,
     })
   );
@@ -281,6 +293,7 @@ export function startScene(canvas: HTMLCanvasElement): boolean {
 
   function layout(): void {
     const w = innerWidth, h = innerHeight;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); // re-read: zoom and display moves change it
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
