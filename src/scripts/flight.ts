@@ -455,10 +455,19 @@ function requestScene(): void {
     started = true;
     EVENTS.forEach((ev) => removeEventListener(ev, go));
     import('./scene')
-      .then((m) => { if (m.startScene(canvas)) poster.then((stop) => stop()); }) // no WebGL: the poster keeps flying
+      // no WebGL: the poster keeps flying. With it, the poster stays up until the shader
+      // programs are linked, so it never cuts to a canvas that is still blocking.
+      .then((m) => { if (m.startScene(canvas)) m.sceneReady.then(() => poster.then((stop) => stop())); })
       .catch((e) => console.warn('WebGL scene unavailable — staying on the 2D route', e));
   };
   EVENTS.forEach((ev) => addEventListener(ev, go, { passive: true }));
+  /* Warm it during the first idle as well. Booting only on the first interaction put the
+     GL context creation and the program links inside the visitor's first scroll, which is
+     exactly when they are felt; by then it is usually already compiled and waiting. */
+  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void })
+    .requestIdleCallback;
+  if (idle) idle(go, { timeout: 2600 });
+  else setTimeout(go, 1500);
 }
 
 function initPage(): void {

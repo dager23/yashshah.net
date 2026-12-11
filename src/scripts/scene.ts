@@ -9,8 +9,8 @@ import {
   AdditiveBlending, BackSide, Box3, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, DirectionalLight,
   Float32BufferAttribute, Group, Line, LineBasicMaterial, LineDashedMaterial, Mesh, MeshStandardMaterial,
   PerspectiveCamera, PMREMGenerator, Points, Scene, ShaderMaterial, SphereGeometry, Sprite,
-  SpriteMaterial, SRGBColorSpace, Texture, TextureLoader, Vector3, WebGLRenderer, ACESFilmicToneMapping,
-  Matrix4, EdgesGeometry, LineSegments, Plane,
+  SpriteMaterial, SRGBColorSpace, Texture, Vector3, WebGLRenderer, ACESFilmicToneMapping,
+  Matrix4, EdgesGeometry, LineSegments, Plane, ImageBitmapLoader,
 } from 'three';
 import { DESKTOP, MOBILE, isNarrow } from './path';
 import { getState, subscribe } from './store';
@@ -122,6 +122,18 @@ function puffTexture(): CanvasTexture {
 }
 
 /** Returns false when WebGL is unavailable so the caller can use the 2D fallback. */
+/**
+ * Resolves once the scene's shader programs are linked and the first frame can be
+ * drawn. Linking is synchronous inside the GL driver — traced at 1,877 ms of
+ * GetProgramiv across a cold load, which is what made the first scroll stutter — so
+ * the 2D poster keeps flying until this settles rather than handing over to a canvas
+ * that is about to block.
+ */
+let markReady: () => void = () => {};
+export const sceneReady: Promise<void> = new Promise((r) => {
+  markReady = r;
+});
+
 export function startScene(canvas: HTMLCanvasElement): boolean {
   if (!hasWebGL()) return false;
   const mobile = isNarrow();
@@ -150,6 +162,13 @@ export function startScene(canvas: HTMLCanvasElement): boolean {
   rim.position.set(10, -6, -20);
   scene.add(sun, rim);
 
+  /* The Earth textures are 4096x2048. TextureLoader decodes them on the main thread,
+     and that decode lands in the middle of the visitor's first scroll — traced at close
+     to a second of blocking. ImageBitmapLoader hands the decode to the browser's own
+     thread; the GPU upload still happens on first use, but that is the cheap half. */
+  const bitmaps = new ImageBitmapLoader();
+  bitmaps.setOptions({ imageOrientation: 'flipY' });
+
   /* ── Earth + atmosphere ── */
   const earth = new Group();
   const atmoColor = INSTR.clone(); // the limb's glow warms while the sun sits low on it
@@ -158,7 +177,8 @@ export function startScene(canvas: HTMLCanvasElement): boolean {
     // the limb is a long, dark falloff — exactly where 8-bit output bands
     dithering: true,
   });
-  new TextureLoader().load(mobile ? '/textures/earth-3k.webp' : '/textures/earth-4k.webp', (t) => {
+  bitmaps.load(mobile ? '/textures/earth-3k.webp' : '/textures/earth-4k.webp', (bmp) => {
+    const t = new CanvasTexture(bmp);
     t.colorSpace = SRGBColorSpace;
     // the limb is always seen at a grazing angle; without anisotropy it blurs to mush
     t.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -209,7 +229,8 @@ export function startScene(canvas: HTMLCanvasElement): boolean {
   earthMat.customProgramCacheKey = () => 'earth-night';
   /* The mask tracks the same direction that shades the globe, so cities can never glow on
      ground the renderer is drawing in daylight. Updated in the frame loop with the light. */
-  new TextureLoader().load(mobile ? '/textures/earth-night-3k.webp' : '/textures/earth-night-4k.webp', (t) => {
+  bitmaps.load(mobile ? '/textures/earth-night-3k.webp' : '/textures/earth-night-4k.webp', (bmp) => {
+    const t = new CanvasTexture(bmp);
     t.colorSpace = SRGBColorSpace;
     t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     night.uNight.value = t;
@@ -343,8 +364,10 @@ export function startScene(canvas: HTMLCanvasElement): boolean {
   let solidMats: MeshStandardMaterial[] = [];
   const BUILD_LEN = 3.2; // the model is scaled to ~2.6 units nose to tail, plus margin
   const buildDir = new Vector3();
-  if (MODEL_URL) {
-    const url = MODEL_URL;
+  /* Deferred to idle. Parsing the GLB, decoding meshopt and building the edge geometry
+     for 33 meshes all landed inside the first second of scrolling; none of it is needed
+     until the aircraft is worth looking at, and the 2D marker flies until it arrives. */
+  function loadModel(url: string): void {
     Promise.all([
       import('three/addons/loaders/GLTFLoader.js'),
       import('three/addons/libs/meshopt_decoder.module.js'),
@@ -380,6 +403,9 @@ export function startScene(canvas: HTMLCanvasElement): boolean {
         model = holder;
         marker.visible = false;
 
+        // its materials would otherwise link on first draw, which is another stall
+        void renderer.compileAsync(holder, camera, scene).catch(() => {});
+
         if (!reduced) {
           // EdgesGeometry, not wireframe: a wireframe of a 32k-triangle model is three
           // line segments per face, where the edge pass keeps only the real creases
@@ -410,10 +436,18 @@ export function startScene(canvas: HTMLCanvasElement): boolean {
       })
       .catch((e) => console.warn('Concorde model unavailable — keeping the flight-path marker', e));
   }
+  if (MODEL_URL) {
+    const url = MODEL_URL;
+    const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void })
+      .requestIdleCallback;
+    if (idle) idle(() => loadModel(url), { timeout: 2500 });
+    else setTimeout(() => loadModel(url), 1200);
+  }
 
   /* ── state → scene ── */
   // declared before subscribe(): it fires immediately and kicks the loop
   let uTarget = getState().u, uNow = uTarget, bank = 0, ringT = -1, dirty = true, running = false, spin = 0;
+  let compiled = false; // nothing renders until the programs are linked (see below)
   let parTX = 0, parTY = 0, parX = 0, parY = 0; // pointer parallax: target and eased position
   let last = performance.now();
   const tmpA = new Vector3(), tmpB = new Vector3();
@@ -570,7 +604,7 @@ export function startScene(canvas: HTMLCanvasElement): boolean {
     else running = false;
   }
   function kick(): void {
-    if (running) return;
+    if (running || !compiled) return;
     running = true;
     last = performance.now();
     requestAnimationFrame(loop);
@@ -592,7 +626,15 @@ export function startScene(canvas: HTMLCanvasElement): boolean {
   addEventListener('resize', () => { layout(); kick(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
   layout();
-  kick();
-  canvas.classList.add('is-live');
+  /* compileAsync uses KHR_parallel_shader_compile where the driver has it, so the link
+     happens off the main thread instead of blocking it mid-scroll. If it is missing or
+     rejects, carry on regardless — a stutter is better than a blank canvas. */
+  const begin = () => {
+    compiled = true;
+    canvas.classList.add('is-live');
+    markReady();
+    kick();
+  };
+  renderer.compileAsync(scene, camera).then(begin, begin);
   return true;
 }
